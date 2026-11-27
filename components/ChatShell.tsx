@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { signOut } from 'next-auth/react'
 import PersonaDialog from '@/components/PersonaDialog'
 import ArchivePanel from '@/components/ArchivePanel'
 import { getPersona } from '@/lib/personas'
@@ -35,6 +34,18 @@ export default function ChatShell({
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  const logout = async () => {
+    if (loggingOut) return
+    setLoggingOut(true)
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
+    } finally {
+      router.push('/login')
+      router.refresh()
+    }
+  }
 
   const activeId = pathname?.startsWith('/chat/') ? pathname.slice('/chat/'.length) : null
 
@@ -172,10 +183,11 @@ export default function ChatShell({
             </span>
             <button
               type="button"
-              onClick={() => void signOut({ redirectTo: '/login' })}
-              className="rounded-md border border-border px-3 py-1.5 text-sm transition-colors hover:bg-secondary"
+              onClick={() => void logout()}
+              disabled={loggingOut}
+              className="rounded-md border border-border px-3 py-1.5 text-sm transition-colors hover:bg-secondary disabled:opacity-60"
             >
-              退出登录
+              {loggingOut ? '退出中…' : '退出登录'}
             </button>
           </div>
         </div>

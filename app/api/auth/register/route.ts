@@ -1,9 +1,16 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { hashPassword } from '@/lib/password'
+import { isSameOrigin } from '@/lib/session'
 import { registerSchema } from '@/lib/validation'
 
+export const dynamic = 'force-dynamic'
+
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) {
+    return Response.json({ error: '非法请求来源。' }, { status: 403 })
+  }
+
   let body: unknown
   try {
     body = await request.json()

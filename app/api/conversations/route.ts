@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { auth } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/db'
 import { resolvePersonaId } from '@/lib/personas'
 import { getArchiveDefaultOn } from '@/lib/archive'
@@ -9,13 +9,13 @@ const createSchema = z.object({
 })
 
 export async function GET() {
-  const session = await auth()
-  if (!session?.user?.id) {
+  const session = await getSession()
+  if (!session?.userId) {
     return Response.json({ error: '未登录。' }, { status: 401 })
   }
 
   const conversations = await prisma.conversation.findMany({
-    where: { userId: session.user.id },
+    where: { userId: session.userId },
     orderBy: { updatedAt: 'desc' },
     take: 100,
     select: { id: true, title: true, personaId: true, updatedAt: true },
@@ -32,8 +32,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await auth()
-  if (!session?.user?.id) {
+  const session = await getSession()
+  if (!session?.userId) {
     return Response.json({ error: '未登录。' }, { status: 401 })
   }
 
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
 
   const conversation = await prisma.conversation.create({
     data: {
-      userId: session.user.id,
+      userId: session.userId,
       personaId,
       archiveEnabled: archiveOn,
       autoRead: archiveOn,

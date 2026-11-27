@@ -1,4 +1,4 @@
-import { auth } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/db'
 import { deleteArchive } from '@/lib/archive'
 
@@ -6,8 +6,8 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user?.id) {
+  const session = await getSession()
+  if (!session?.userId) {
     return Response.json({ error: '未登录。' }, { status: 401 })
   }
 
@@ -16,7 +16,7 @@ export async function DELETE(
   // deleteMany keeps the userId predicate in the WHERE clause, so one user can
   // never delete another's conversation.
   const result = await prisma.conversation.deleteMany({
-    where: { id, userId: session.user.id },
+    where: { id, userId: session.userId },
   })
 
   if (result.count === 0) {

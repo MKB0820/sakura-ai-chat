@@ -2,7 +2,6 @@
 
 import { useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
-import { signIn } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -18,6 +17,17 @@ type Mode = 'login' | 'register'
 
 const GENERIC_LOGIN_ERROR = '邮箱或密码不正确'
 
+async function postJson(url: string, body: unknown): Promise<{ ok: boolean; status: number; error?: string }> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify(body),
+  })
+  const data = (await res.json().catch(() => null)) as { error?: string } | null
+  return { ok: res.ok, status: res.status, error: data?.error }
+}
+
 export default function AuthForm() {
   const router = useRouter()
   const [mode, setMode] = useState<Mode>('login')
@@ -25,8 +35,8 @@ export default function AuthForm() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
-  // Guards against a native form submit before hydration (which would reload
-  // the page and wipe the inputs). Server snapshot is false, client is true.
+  // Disables the submit button until hydration, so a pre-hydration click cannot
+  // trigger a native form submit that reloads the page.
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -42,44 +52,39 @@ export default function AuthForm() {
     event.preventDefault()
     setError(null)
 
-    if (mode === 'register') {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-        setError('邮箱格式不正确')
-        return
-      }
-      if (password.length < 8) {
-        setError('密码至少需要 8 位')
-        return
-      }
+    const normalizedEmail = email.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('邮箱格式不正确')
+      return
+    }
+    if (mode === 'register' && password.length < 8) {
+      setError('密码至少需要 8 位')
+      return
+    }
+    if (!password) {
+      setError('请输入密码')
+      return
     }
 
     setPending(true)
     try {
       if (mode === 'register') {
-        const res = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim(), password }),
+        const created = await postJson('/api/auth/register', {
+          email: normalizedEmail,
+          password,
         })
-        if (res.status === 409) {
-          setError('该邮箱已被注册')
-          return
-        }
-        if (!res.ok) {
-          const data = (await res.json().catch(() => null)) as { error?: string } | null
-          setError(data?.error ?? '注册失败，请稍后再试')
+        if (!created.ok) {
+          setError(created.error ?? (created.status === 409 ? '该邮箱已被注册' : '注册失败，请稍后再试'))
           return
         }
       }
 
-      const result = await signIn('credentials', {
-        email: email.trim(),
+      const loggedIn = await postJson('/api/auth/login', {
+        email: normalizedEmail,
         password,
-        redirect: false,
       })
-      if (!result || result.error) {
-        // Same message whether the email is unknown or the password is wrong.
-        setError(GENERIC_LOGIN_ERROR)
+      if (!loggedIn.ok) {
+        setError(loggedIn.status === 401 ? GENERIC_LOGIN_ERROR : (loggedIn.error ?? '登录失败，请稍后再试'))
         return
       }
 

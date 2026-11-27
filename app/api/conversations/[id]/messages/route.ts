@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { auth } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/db'
 import { appendToArchive, isArchiveSupported } from '@/lib/archive'
 
@@ -21,8 +21,8 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user?.id) {
+  const session = await getSession()
+  if (!session?.userId) {
     return Response.json({ error: '未登录。' }, { status: 401 })
   }
 
@@ -41,7 +41,7 @@ export async function POST(
   }
 
   const conversation = await prisma.conversation.findFirst({
-    where: { id, userId: session.user.id },
+    where: { id, userId: session.userId },
     select: { id: true, title: true, archiveEnabled: true },
   })
   if (!conversation) {
@@ -56,7 +56,7 @@ export async function POST(
   const isAssistant = parsed.data.role === 'assistant'
   const saved = await prisma.message.create({
     data: {
-      userId: session.user.id,
+      userId: session.userId,
       conversationId: conversation.id,
       role: parsed.data.role,
       content: parsed.data.content,
@@ -113,15 +113,15 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user?.id) {
+  const session = await getSession()
+  if (!session?.userId) {
     return Response.json({ error: '未登录。' }, { status: 401 })
   }
 
   const { id } = await params
 
   const conversation = await prisma.conversation.findFirst({
-    where: { id, userId: session.user.id },
+    where: { id, userId: session.userId },
     select: { id: true, archiveEnabled: true, autoRead: true },
   })
   if (!conversation) {
@@ -129,7 +129,7 @@ export async function DELETE(
   }
 
   const result = await prisma.message.deleteMany({
-    where: { conversationId: conversation.id, userId: session.user.id },
+    where: { conversationId: conversation.id, userId: session.userId },
   })
 
   // Clearing the context is one of the moments the archive reads back in.

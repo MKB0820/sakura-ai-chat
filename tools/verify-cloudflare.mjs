@@ -49,22 +49,14 @@ async function register(email, password) {
 
 async function login(email, password) {
   const jar = {}
-  const csrfRes = await fetch(`${BASE}/api/auth/csrf`)
-  absorb(jar, csrfRes)
-  const { csrfToken } = await csrfRes.json()
   const started = Date.now()
-  const res = await fetch(`${BASE}/api/auth/callback/credentials`, {
+  const res = await fetch(`${BASE}/api/auth/login`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      Cookie: cookieHeader(jar),
-    },
-    body: new URLSearchParams({ csrfToken, email, password }),
-    redirect: 'manual',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
   })
   absorb(jar, res)
-  // Auth.js uses __Secure-authjs.session-token on HTTPS.
-  const hasSession = Object.keys(jar).some((k) => k.includes('session-token'))
+  const hasSession = Object.keys(jar).some((k) => k.includes('sakura_session'))
   return { jar, hasSession, status: res.status, ms: Date.now() - started }
 }
 

@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { auth } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/db'
 import ChatPanel from '@/components/ChatPanel'
 import type { ChatMessage } from '@/lib/chat-types'
@@ -14,19 +14,19 @@ export default async function ConversationPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  const session = await auth()
-  if (!session?.user?.id) redirect('/login')
+  const session = await getSession()
+  if (!session?.userId) redirect('/login')
 
   const { id } = await params
 
   const conversation = await prisma.conversation.findFirst({
-    where: { id, userId: session.user.id },
+    where: { id, userId: session.userId },
     select: { id: true, personaId: true },
   })
   if (!conversation) redirect('/chat')
 
   const rows = await prisma.message.findMany({
-    where: { conversationId: conversation.id, userId: session.user.id },
+    where: { conversationId: conversation.id, userId: session.userId },
     orderBy: { createdAt: 'desc' },
     take: 50,
     select: {

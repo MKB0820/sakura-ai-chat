@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { promises as fs } from 'node:fs'
-import { auth } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/db'
 import { isArchiveSupported } from '@/lib/archive'
 import {
@@ -30,8 +30,8 @@ const settingsSchema = z.object({
 export async function GET() {
   if (!isArchiveSupported()) return UNSUPPORTED()
 
-  const session = await auth()
-  if (!session?.user?.id) {
+  const session = await getSession()
+  if (!session?.userId) {
     return Response.json({ error: '未登录。' }, { status: 401 })
   }
 
@@ -39,7 +39,7 @@ export async function GET() {
     getArchiveRoot(),
     getArchiveDefaultOn(),
     prisma.conversation.findMany({
-      where: { userId: session.user.id },
+      where: { userId: session.userId },
       orderBy: { updatedAt: 'desc' },
       take: 100,
       select: {
@@ -75,8 +75,8 @@ export async function GET() {
 export async function PATCH(request: Request) {
   if (!isArchiveSupported()) return UNSUPPORTED()
 
-  const session = await auth()
-  if (!session?.user?.id) {
+  const session = await getSession()
+  if (!session?.userId) {
     return Response.json({ error: '未登录。' }, { status: 401 })
   }
 

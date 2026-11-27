@@ -6,7 +6,7 @@ import {
   streamText,
 } from 'ai'
 import { z } from 'zod'
-import { auth } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/db'
 import type { ChatMessage } from '@/lib/chat-types'
 import { buildSystemPrompt } from '@/lib/personas'
@@ -39,8 +39,8 @@ function mapProviderError(error: unknown): string {
 }
 
 export async function POST(request: Request) {
-  const session = await auth()
-  if (!session?.user?.id) {
+  const session = await getSession()
+  if (!session?.userId) {
     return Response.json({ error: '未登录，请先登录。' }, { status: 401 })
   }
 
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   // Ownership check: the persona always comes from the database, never from
   // the request body, so a client cannot inject or swap system instructions.
   const conversation = await prisma.conversation.findFirst({
-    where: { id: parsed.data.conversationId, userId: session.user.id },
+    where: { id: parsed.data.conversationId, userId: session.userId },
     select: {
       id: true,
       personaId: true,

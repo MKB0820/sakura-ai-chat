@@ -1,7 +1,7 @@
 # 樱语 · Sakura Chat
 
 樱花主题的 AI 对话网站：Next.js 16 (App Router) + Tailwind CSS v4 + shadcn/ui，
-Auth.js v5 (Credentials + JWT)，Prisma 7 + Cloudflare D1，DeepSeek 流式对话（AI SDK v7），
+自建账密认证（Argon2id + JWT 会话 Cookie），Prisma 7 + Cloudflare D1，DeepSeek 流式对话（AI SDK v7），
 通过 @opennextjs/cloudflare 部署到 Cloudflare Workers。
 
 ## 本地开发
@@ -105,7 +105,8 @@ archives/<conversationId>/
 - `app/api/chat/route.ts` DeepSeek SSE 流式接口（`convertToModelMessages` + `streamText` + 服务端解析人设）
 - `app/api/conversations` 对话增删查，`app/api/conversations/[id]/messages` 消息写入与清空
 - `app/api/auth/register` 注册
-- `auth.config.ts` Edge 安全的 Auth.js 选项；`lib/auth.ts` 注入 Credentials provider
+- `lib/session.ts` 账密会话：jose 签发/校验 HS256 JWT，HttpOnly Cookie，同源校验
+- `app/api/auth/login` / `logout` / `register` 登录、退出与注册接口
 - `lib/db.ts` Prisma D1 适配器与请求内惰性客户端
 - `lib/password-core.ts` 纯 JS Argon2id（@noble/hashes）；`lib/password.ts` 在 Workers 上走 Durable Object，本地走纯 JS
 - `worker/entry.ts` / `worker/auth-hasher.ts` Worker 入口包装与 Argon2 Durable Object

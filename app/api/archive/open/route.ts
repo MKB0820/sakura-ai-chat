@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs'
 import { z } from 'zod'
-import { auth } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/db'
 import { conversationDir, getArchiveRoot, isArchiveSupported } from '@/lib/archive'
 
@@ -18,8 +18,8 @@ export async function POST(request: Request) {
     )
   }
 
-  const session = await auth()
-  if (!session?.user?.id) {
+  const session = await getSession()
+  if (!session?.userId) {
     return Response.json({ error: '未登录。' }, { status: 401 })
   }
 
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
 
   if (conversationId) {
     const conversation = await prisma.conversation.findFirst({
-      where: { id: conversationId, userId: session.user.id },
+      where: { id: conversationId, userId: session.userId },
       select: { id: true },
     })
     if (!conversation) {

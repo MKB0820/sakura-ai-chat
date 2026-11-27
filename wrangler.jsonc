@@ -3,7 +3,7 @@
   "name": "sakura-ai-chat",
   "main": "worker/entry.ts",
   "compatibility_date": "2026-11-20",
-  // Auth.js, Prisma and node:crypto need the Node.js compatibility layer.
+  // Prisma and node:crypto need the Node.js compatibility layer.
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": ".open-next/assets",
